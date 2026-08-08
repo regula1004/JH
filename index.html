@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나이스(NEIS) 학교 학사일정 달력</title>
+  
+  <!-- Tailwind CSS CDN (최신 브라우저용 스크립트) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- FullCalendar.js CDN (달력 라이브러리 v6) -->
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.10/locales/ko.global.min.js"></script>
+
+  <!-- Lucide icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Tailwind 다크모드 설정 및 애니메이션 스타일 -->
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    
+    body {
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    }
+
+    /* 애플 스타일 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.7);
+    }
+
+    /* FullCalendar 애플 테마 커스텀 CSS */
+    .fc {
+      font-family: inherit;
+    }
+    .fc .fc-toolbar-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .fc .fc-button-primary {
+      background-color: rgba(243, 244, 246, 0.9);
+      border-color: rgba(229, 231, 235, 1);
+      color: #374151;
+      font-weight: 500;
+      border-radius: 0.5rem;
+      padding: 0.4rem 0.8rem;
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      transition: all 0.2s ease;
+    }
+    .dark .fc .fc-button-primary {
+      background-color: #27272a;
+      border-color: #3f3f46;
+      color: #e4e4e7;
+    }
+    .fc .fc-button-primary:hover {
+      background-color: #e5e7eb;
+      color: #111827;
+    }
+    .dark .fc .fc-button-primary:hover {
+      background-color: #3f3f46;
+      color: #ffffff;
+    }
+    .fc .fc-button-active {
+      background-color: #2563eb !important;
+      border-color: #2563eb !important;
+      color: #ffffff !important;
+    }
+    .dark .fc .fc-button-active {
+      background-color: #3b82f6 !important;
+      border-color: #3b82f6 !important;
+      color: #ffffff !important;
+    }
+    .fc-theme-standard td, .fc-theme-standard th {
+      border-color: rgba(229, 231, 235, 0.6);
+    }
+    .dark .fc-theme-standard td, .dark .fc-theme-standard th {
+      border-color: rgba(63, 63, 70, 0.6);
+    }
+    .fc-daygrid-event {
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      margin-top: 2px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .fc-daygrid-event:hover {
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 min-h-screen transition-colors duration-300">
+
+  <!-- ========================================== -->
+  <!-- 1. 애플 스타일 상단 네비게이션 헤더 -->
+  <!-- ========================================== -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/80 dark:bg-zinc-900/80 border-b border-slate-200/80 dark:border-zinc-800/80 transition-colors">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <!-- 서비스 로고 -->
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+          <i data-lucide="calendar-range" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-none tracking-tight">NEIS 학사일정 달력</h1>
+          <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">나이스 Open API 연동 학교 달력</p>
+        </div>
+      </div>
+
+      <!-- 상단 우측 컨트롤 버튼들 -->
+      <div class="flex items-center space-x-2">
+        <!-- 다크모드 토글 버튼 -->
+        <button id="themeToggleBtn" onclick="toggleTheme()" class="p-2.5 rounded-full hover:bg-slate-200/60 dark:hover:bg-zinc-800 text-slate-600 dark:text-zinc-300 transition-colors" title="화이트/다크모드 전환">
+          <i id="themeIcon" data-lucide="moon" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================== -->
+  <!-- 2. 중앙 메인 컨텐츠 영역 -->
+  <!-- ========================================== -->
+  <main class="max-w-6xl mx-auto px-4 py-8 space-y-8">
+
+    <!-- 검색 영역 (화면 중앙 상단에 배치) -->
+    <section class="max-w-2xl mx-auto text-center space-y-4">
+      <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/50 border border-blue-200/60 dark:border-blue-800/50 text-blue-600 dark:text-blue-400 text-xs font-medium">
+        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+        <span>전국 초·중·고등학교 학사일정 검색</span>
+      </div>
+      
+      <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+        학교 이름을 검색하고 <span class="text-blue-600 dark:text-blue-400">일정</span>을 확인하세요
+      </h2>
+
+      <!-- 검색창 폼 -->
+      <div class="relative max-w-xl mx-auto shadow-lg shadow-slate-200/50 dark:shadow-none rounded-2xl">
+        <div class="flex items-center bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl px-4 py-2 focus-within:ring-2 focus-within:ring-blue-500 transition-all">
+          <i data-lucide="building-2" class="w-5 h-5 text-slate-400 mr-3"></i>
+          <input 
+            type="text" 
+            id="searchInput" 
+            placeholder="학교 이름을 입력하세요 (예: 서울고등학교, 경기고, 해운대초)" 
+            class="w-full bg-transparent py-2 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none text-base"
+            onkeyup="handleSearchKeyUp(event)"
+          />
+          <button 
+            onclick="executeSearch()" 
+            class="ml-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition-colors flex items-center space-x-1 shrink-0"
+          >
+            <span>검색</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- 학교 검색 드롭다운 결과 목록 -->
+        <div id="searchDropdown" class="hidden absolute top-full left-0 right-0 mt-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-2xl z-50 overflow-hidden max-h-72 overflow-y-auto text-left divide-y divide-slate-100 dark:divide-zinc-800/60">
+        </div>
+      </div>
+
+      <!-- 추천 검색어 태그 -->
+      <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500 pt-1">
+        <span class="font-medium text-slate-400">추천 검색:</span>
+        <button onclick="quickSearch('서울고등학교')" class="px-2.5 py-1 bg-white dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-lg hover:border-blue-400 transition-colors">서울고등학교</button>
+        <button onclick="quickSearch('경기고등학교')" class="px-2.5 py-1 bg-white dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-lg hover:border-blue-400 transition-colors">경기고등학교</button>
+        <button onclick="quickSearch('해운대초등학교')" class="px-2.5 py-1 bg-white dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 rounded-lg hover:border-blue-400 transition-colors">해운대초등학교</button>
+      </div>
+    </section>
+
+    <!-- 현재 선택된 학교 카드리포트 -->
+    <section id="selectedSchoolCard" class="hidden bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800/80 rounded-2xl p-5 shadow-sm transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div class="flex items-center space-x-4">
+        <div class="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xl">
+          <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h3 id="schoolCardTitle" class="text-xl font-bold">학교명</h3>
+            <span id="schoolCardKind" class="px-2 py-0.5 text-xs font-semibold rounded-md bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400 border border-blue-200 dark:border-blue-800">고등학교</span>
+          </div>
+          <p id="schoolCardDetail" class="text-sm text-slate-500 dark:text-zinc-400 mt-1">서울특별시교육청 • 서울특별시 서초구</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2 w-full md:w-auto justify-end">
+        <button onclick="reloadCurrentSchoolSchedule()" class="px-3 py-1.5 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-xs font-medium rounded-xl transition-colors flex items-center space-x-1.5">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>일정 새로고침</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 범례 (카테고리별 색상) -->
+    <section class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-zinc-900/60 border border-slate-200/70 dark:border-zinc-800/70 rounded-2xl p-4">
+      <div class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center space-x-1">
+        <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+        <span>일정 색상 구분</span>
+      </div>
+      
+      <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
+        <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+          <span>시험 / 평가</span>
+        </div>
+        <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-900/50 text-sky-700 dark:text-sky-300">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+          <span>방학 / 휴업일</span>
+        </div>
+        <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 text-emerald-700 dark:text-emerald-300">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span>공휴일 / 휴무</span>
+        </div>
+        <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900/50 text-purple-700 dark:text-purple-300">
+          <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+          <span>행사 / 축제</span>
+        </div>
+        <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-300">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+          <span>기타 학사</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 달력 컨테이너 -->
+    <section class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800/80 rounded-3xl p-5 shadow-sm">
+      <!-- 로딩 스피너 -->
+      <div id="calendarLoading" class="hidden py-16 text-center space-y-3">
+        <div class="inline-block w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+        <p class="text-sm font-medium text-slate-500">나이스(NEIS) 학사일정 데이터를 불러오는 중...</p>
+      </div>
+
+      <!-- FullCalendar 엘리먼트 -->
+      <div id="calendar"></div>
+    </section>
+  </main>
+
+  <!-- ========================================== -->
+  <!-- 3. 상세 일정 모달 (팝업) -->
+  <!-- ========================================== -->
+  <div id="eventModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between">
+        <span id="modalCategoryBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-100 text-blue-700">시험</span>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div>
+        <h3 id="modalTitle" class="text-xl font-bold text-slate-900 dark:text-white">학사일정명</h3>
+        <p id="modalDate" class="text-sm text-slate-500 dark:text-zinc-400 mt-1 flex items-center space-x-1">
+          <i data-lucide="calendar" class="w-4 h-4"></i>
+          <span>2026년 05월 15일</span>
+        </p>
+      </div>
+
+      <div id="modalContentBox" class="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-800/60 border border-slate-100 dark:border-zinc-800 text-sm space-y-2">
+        <p id="modalContent" class="text-slate-700 dark:text-zinc-300">상세 행사 내용이 표시됩니다.</p>
+        <p id="modalGrades" class="text-xs text-blue-600 dark:text-blue-400 font-medium">대상 학년: 전학년</p>
+      </div>
+
+      <div class="pt-2 text-right">
+        <button onclick="closeModal()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors">
+          확인
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 4. 자바스크립트 비즈니스 로직 -->
+  <!-- ========================================== -->
+  <script>
+    /* ========================================================
+     * [설정 변수] 나이스 OPEN API KEY
+     * 공공데이터 나이스 API 키를 아래 변수에 작성하세요.
+     * ======================================================== */
+    const NEIS_API_KEY = "5eccc535a12547b682933bb56fcf0206";
+
+    // 선택된 학교 및 달력 인스턴스 변수
+    let currentSchool = null;
+    let calendar = null;
+    let isDarkMode = false;
+
+    // 페이지 로드 완료 시 초기화
+    document.addEventListener("DOMContentLoaded", function () {
+      lucide.createIcons();
+      initCalendar();
+      
+      // 초기 기본 학교 검색 (예: 서울고등학교)
+      quickSearch("서울고등학교");
+    });
+
+    // 다크모드 토글
+    function toggleTheme() {
+      isDarkMode = !isDarkMode;
+      if (isDarkMode) {
+        document.documentElement.classList.add("dark");
+        document.getElementById("themeIcon").setAttribute("data-lucide", "sun");
+      } else {
+        document.documentElement.classList.remove("dark");
+        document.getElementById("themeIcon").setAttribute("data-lucide", "moon");
+      }
+      lucide.createIcons();
+    }
+
+    // FullCalendar 초기화
+    function initCalendar() {
+      const calendarEl = document.getElementById("calendar");
+      calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: "dayGridMonth",
+        locale: "ko",
+        headerToolbar: {
+          left: "prev,next today",
+          center: "title",
+          right: "dayGridMonth,listMonth"
+        },
+        buttonText: {
+          today: "오늘",
+          month: "월간",
+          list: "목록"
+        },
+        height: "auto",
+        eventClick: function(info) {
+          openEventModal(info.event);
+        }
+      });
+      calendar.render();
+    }
+
+    // 엔터키 검색 이벤트
+    function handleSearchKeyUp(event) {
+      if (event.key === "Enter") {
+        executeSearch();
+      }
+    }
+
+    // 빠른 추천 검색어 클릭
+    function quickSearch(schoolName) {
+      document.getElementById("searchInput").value = schoolName;
+      executeSearch();
+    }
+
+    // 학교 정보 API 검색 함수
+    async function executeSearch() {
+      const inputVal = document.getElementById("searchInput").value.trim();
+      const dropdown = document.getElementById("searchDropdown");
+
+      if (!inputVal) {
+        alert("검색할 학교 이름을 입력해주세요!");
+        return;
+      }
+
+      dropdown.innerHTML = `<div class="p-4 text-center text-sm text-slate-500">학교 검색 중...</div>`;
+      dropdown.classList.remove("hidden");
+
+      try {
+        // NEIS schoolInfo API 호출
+        const url = `https://open.neis.go.kr/hub/schoolInfo?KEY=${NEIS_API_KEY}&Type=json&pIndex=1&pSize=20&SCHUL_NM=${encodeURIComponent(inputVal)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        // 검색 결과 없을 때
+        if (data?.RESULT?.CODE === "INFO-200" || !data?.schoolInfo?.[1]?.row) {
+          dropdown.innerHTML = `<div class="p-4 text-center text-sm text-slate-500">'${inputVal}' 검색 결과가 없습니다.</div>`;
+          return;
+        }
+
+        const schools = data.schoolInfo[1].row;
+        dropdown.innerHTML = "";
+
+        schools.forEach(school => {
+          const item = document.createElement("div");
+          item.className = "p-3.5 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer transition-colors flex items-center justify-between";
+          item.innerHTML = `
+            <div>
+              <div class="font-bold text-slate-900 dark:text-white text-sm">${school.SCHUL_NM}</div>
+              <div class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">${school.ATPT_OFCDC_SC_NM} • ${school.ORG_RDNMA || school.LCTN_SC_NM || ''}</div>
+            </div>
+            <span class="text-xs px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 font-medium text-slate-600 dark:text-zinc-300 shrink-0 ml-2">${school.SCHUL_KND_SC_NM}</span>
+          `;
+          item.onclick = () => selectSchool(school);
+          dropdown.appendChild(item);
+        });
+
+      } catch (err) {
+        console.error("학교 검색 오류:", err);
+        dropdown.innerHTML = `<div class="p-4 text-center text-sm text-red-500">학교 검색 중 오류가 발생했습니다.</div>`;
+      }
+    }
+
+    // 학교 선택 후 학사일정 로드
+    function selectSchool(school) {
+      currentSchool = school;
+      document.getElementById("searchDropdown").classList.add("hidden");
+
+      // 선택된 학교 카드 정보 표시
+      document.getElementById("selectedSchoolCard").classList.remove("hidden");
+      document.getElementById("schoolCardTitle").textContent = school.SCHUL_NM;
+      document.getElementById("schoolCardKind").textContent = school.SCHUL_KND_SC_NM;
+      document.getElementById("schoolCardDetail").textContent = `${school.ATPT_OFCDC_SC_NM} • ${school.ORG_RDNMA || school.LCTN_SC_NM || ''}`;
+
+      // 학사일정 가져오기
+      loadSchoolSchedule(school.ATPT_OFCDC_SC_CODE, school.SD_SCHUL_CODE);
+    }
+
+    function reloadCurrentSchoolSchedule() {
+      if (currentSchool) {
+        loadSchoolSchedule(currentSchool.ATPT_OFCDC_SC_CODE, currentSchool.SD_SCHUL_CODE);
+      }
+    }
+
+    // 학사일정 API 데이터 수집 및 달력 바인딩
+    async function loadSchoolSchedule(officeCode, schoolCode) {
+      const loading = document.getElementById("calendarLoading");
+      loading.classList.remove("hidden");
+
+      // 현재 연도 기준 (2026년 1월 ~ 2026년 12월)
+      const nowYear = new Date().getFullYear();
+      const fromYmd = `${nowYear}0101`;
+      const toYmd = `${nowYear}1231`;
+
+      try {
+        const url = `https://open.neis.go.kr/hub/SchoolSchedule?KEY=${NEIS_API_KEY}&Type=json&pIndex=1&pSize=1000&ATPT_OFCDC_SC_CODE=${officeCode}&SD_SCHUL_CODE=${schoolCode}&AA_FROM_YMD=${fromYmd}&AA_TO_YMD=${toYmd}`;
+        
+        const res = await fetch(url);
+        const data = await res.json();
+
+        calendar.removeAllEvents();
+
+        if (data?.SchoolSchedule?.[1]?.row) {
+          const rows = data.SchoolSchedule[1].row;
+
+          rows.forEach(item => {
+            const ymd = item.AA_YMD;
+            const formattedDate = `${ymd.substring(0,4)}-${ymd.substring(4,6)}-${ymd.substring(6,8)}`;
+            const colorInfo = getColorByCategory(item.EVENT_NM, item.EVENT_CNTNT);
+
+            calendar.addEvent({
+              title: item.EVENT_NM,
+              start: formattedDate,
+              allDay: true,
+              backgroundColor: colorInfo.bg,
+              borderColor: colorInfo.border,
+              textColor: colorInfo.text,
+              extendedProps: {
+                content: item.EVENT_CNTNT || "세부 사항 없음",
+                categoryLabel: colorInfo.label,
+                gradeInfo: getGradeString(item)
+              }
+            });
+          });
+        }
+      } catch (err) {
+        console.error("학사일정 오류:", err);
+        alert("학사일정을 불러오는 중 오류가 발생했습니다.");
+      } finally {
+        loading.classList.add("hidden");
+      }
+    }
+
+    // 키워드에 따른 일정 배경색 및 텍스트 색상 결정
+    function getColorByCategory(eventName, content = "") {
+      const name = (eventName + " " + content).toLowerCase();
+
+      // 1. 시험 / 평가
+      if (name.includes("고사") || name.includes("시험") || name.includes("평가") || name.includes("수능") || name.includes("모의")) {
+        return { bg: "#EF4444", border: "#DC2626", text: "#FFFFFF", label: "시험 / 평가" };
+      }
+      // 2. 방학 / 휴업일
+      if (name.includes("방학") || name.includes("휴업") || name.includes("재량휴업")) {
+        return { bg: "#0284C7", border: "#0369A1", text: "#FFFFFF", label: "방학 / 휴업일" };
+      }
+      // 3. 공휴일 / 휴무
+      if (name.includes("절") || name.includes("추석") || name.includes("설날") || name.includes("휴무") || name.includes("공휴일")) {
+        return { bg: "#10B981", border: "#059669", text: "#FFFFFF", label: "공휴일 / 국경일" };
+      }
+      // 4. 행사 / 축제
+      if (name.includes("축제") || name.includes("입학식") || name.includes("졸업식") || name.includes("체험") || name.includes("체육")) {
+        return { bg: "#8B5CF6", border: "#7C3AED", text: "#FFFFFF", label: "행사 / 축제" };
+      }
+      // 5. 기타 학사
+      return { bg: "#64748B", border: "#475569", text: "#FFFFFF", label: "기타 학사" };
+    }
+
+    // 대상 학년 텍스트 파싱
+    function getGradeString(item) {
+      const grades = [];
+      if (item.ONE_GRADE_EVENT_YN === 'Y') grades.push("1학년");
+      if (item.TW_GRADE_EVENT_YN === 'Y') grades.push("2학년");
+      if (item.THREE_GRADE_EVENT_YN === 'Y') grades.push("3학년");
+      if (item.FR_GRADE_EVENT_YN === 'Y') grades.push("4학년");
+      if (item.FIV_GRADE_EVENT_YN === 'Y') grades.push("5학년");
+      if (item.SIX_GRADE_EVENT_YN === 'Y') grades.push("6학년");
+      return grades.length > 0 ? grades.join(", ") : "전학년 공통";
+    }
+
+    // 상세 모달 열기
+    function openEventModal(event) {
+      document.getElementById("modalTitle").textContent = event.title;
+      document.getElementById("modalDate").querySelector("span").textContent = event.startStr;
+      document.getElementById("modalCategoryBadge").textContent = event.extendedProps.categoryLabel || "학사일정";
+      document.getElementById("modalContent").textContent = event.extendedProps.content;
+      document.getElementById("modalGrades").textContent = `대상 학년: ${event.extendedProps.gradeInfo}`;
+
+      document.getElementById("eventModal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("eventModal").classList.add("hidden");
+    }
+  </script>
+</body>
+</html>
